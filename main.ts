@@ -10,15 +10,30 @@ const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 const outputPath = join(outputDir, "entry.txt");
 
 // The gate allows 1 to 200 characters, counted in code points.
-const length = [...EXCUSE].length;
-if (length < 1 || length > 200) {
-  throw new Error(`entry must be 1 to 200 characters, got ${length}`);
+function checkExcuseLength(text: string): void {
+  const length = [...text].length;
+  if (length < 1 || length > 200) {
+    throw new Error(`entry must be 1 to 200 characters, got ${length}`);
+  }
 }
+
+checkExcuseLength(EXCUSE);
 
 mkdirSync(outputDir, { recursive: true });
 writeFileSync(outputPath, EXCUSE, "utf8");
 
-const written = readFileSync(outputPath, "utf8");
-if (written !== EXCUSE) {
-  throw new Error("entry.txt does not match the excuse exactly");
+// Read back what was written and confirm it is byte-for-byte identical
+// to the excuse, including length, so a truncated or altered write fails.
+function verifyWrittenEntry(path: string, expected: string): void {
+  const written = readFileSync(path, "utf8");
+  if (written.length !== expected.length) {
+    throw new Error(
+      `entry.txt length mismatch: wrote ${written.length} characters, expected ${expected.length}`,
+    );
+  }
+  if (written !== expected) {
+    throw new Error("entry.txt does not match the excuse exactly");
+  }
 }
+
+verifyWrittenEntry(outputPath, EXCUSE);
